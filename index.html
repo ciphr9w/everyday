@@ -1,55 +1,406 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="warm">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#17142b">
-<title>little day ARCADE — твой цифровой домик</title><link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f2eb">
+  <title>Маленький день — личное пространство</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="shell arcade-shell">
-<header class="topbar"><a class="brand" href="#"><span class="brand-mark">▣</span><span>little day<span class="brand-sub">PERSONAL ARCADE</span></span></a><div class="top-actions"><span class="online-chip"><i></i> YOUR SPACE</span><span class="date-chip" id="headerDate"></span><button class="icon-btn" id="exportBtn" title="Скачать резервную копию">↓</button><label class="icon-btn import-btn" title="Загрузить резервную копию">↑<input type="file" id="importInput" accept="application/json"></label></div></header>
-<main>
-<section class="hero"><div class="hero-copy"><p class="eyebrow"><span class="pixel-dot"></span> PLAYER 01 · PERSONAL SPACE</p><h1 id="greeting">Привет, хорошего дня<span>.</span></h1><p class="hero-sub">Твоя маленькая игровая комната для больших и обычных дней.</p></div><div class="hero-art" aria-hidden="true"><div class="arcade-sun">☼</div><span class="hero-star star-one">✦</span><span class="hero-star star-two">✧</span><span class="hero-pixel">▚</span><div class="hero-level">LVL. 01</div></div></section>
-<section class="quote-panel"><div class="quote-mark">✦</div><div><p id="quoteText"></p><small>DAILY MESSAGE · СООБЩЕНИЕ ДНЯ</small></div><button class="quote-refresh" id="newQuote">↻</button></section>
-<div class="arcade-layout"><nav class="tabs" aria-label="Разделы сайта"><div class="nav-caption">МЕНЮ ИГРОКА</div>
-<button class="tab active" data-target="today"><span class="nav-icon">⌂</span><span class="nav-text">Сегодня</span><span class="nav-arrow">›</span></button><button class="tab" data-target="calendar"><span class="nav-icon">▦</span><span class="nav-text">Календарь</span><span class="nav-arrow">›</span></button><button class="tab" data-target="collections"><span class="nav-icon">▤</span><span class="nav-text">Коллекции</span><span class="nav-arrow">›</span></button><button class="tab" data-target="study"><span class="nav-icon">✎</span><span class="nav-text">Учёба</span><span class="nav-arrow">›</span></button><button class="tab" data-target="memories"><span class="nav-icon">♡</span><span class="nav-text">Воспоминания</span><span class="nav-arrow">›</span></button><button class="tab" data-target="room"><span class="nav-icon">▧</span><span class="nav-text">Моя комната</span><span class="nav-arrow">›</span></button><div class="nav-footer"><span class="nav-footer-icon">✿</span><span>TAKE IT EASY</span></div>
-</nav><div class="view-stack">
 
-<section class="view active" id="today">
-<div class="grid today-grid">
-<article class="card"><div class="card-head"><div><p class="eyebrow">ПЛАН НА ДЕНЬ</p><h2>Мои дела <i>✿</i></h2></div><span class="badge" id="taskCount">0 дел</span></div><form id="taskForm" class="add-row"><input id="taskInput" maxlength="120" placeholder="Добавить маленькое дело..."><button>＋</button></form><div class="progress-track"><div id="taskProgress"></div></div><p class="hint" id="taskHint"></p><ul id="taskList" class="task-list"></ul><button class="link-btn" id="clearTasks">Убрать выполненные</button></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">КАК ТЫ СЕГОДНЯ?</p><h2>Моё настроение</h2></div><span class="deco">♡</span></div><p class="hint">Любое настроение нормально.</p><div class="moods" id="moods"><button data-mood="sunny">☀️<small>Радостно</small></button><button data-mood="calm">🌿<small>Спокойно</small></button><button data-mood="cloudy">☁️<small>Обычно</small></button><button data-mood="tired">🌙<small>Устала</small></button><button data-mood="rain">🌧️<small>Грустно</small></button></div><p class="mood-feedback" id="moodFeedback"></p></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">НЕБОЛЬШАЯ ЗАБОТА</p><h2>Привычки дня</h2></div><span class="deco">❀</span></div><div id="habits" class="habit-list"><button class="habit" data-id="water"><span>💧</span>Попить воды <b>○</b></button><button class="habit" data-id="break"><span>🧸</span>Сделать перерыв <b>○</b></button><button class="habit" data-id="air"><span>🌿</span>Побыть на свежем воздухе <b>○</b></button><button class="habit" data-id="tidy"><span>🪴</span>Немного прибраться <b>○</b></button><button class="habit" data-id="kind"><span>🩷</span>Сделать что-то приятное себе <b>○</b></button></div><p class="hint" id="habitSummary"></p></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">ВРЕМЯ ДЛЯ СЕБЯ</p><h2>Фокус-таймер</h2></div><span class="deco">◷</span></div><p class="hint">Выбери время для одного дела или отдыха.</p><div class="timer" id="timer">25:00</div><div class="presets"><button class="preset selected" data-min="25">25 мин</button><button class="preset" data-min="15">15 мин</button><button class="preset" data-min="5">5 мин</button></div><div class="timer-buttons"><button class="main-btn" id="timerStart">Начать</button><button class="soft-btn" id="timerReset">Сбросить</button></div><p class="hint center" id="timerMessage"></p></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">МАЛЕНЬКОЕ НАПОМИНАНИЕ</p><h2>Водный баланс</h2></div><span class="deco">☁</span></div><p class="hint">Просто отмечай стаканы, если тебе удобно. Это не обязательная норма.</p><div class="water-count"><strong id="waterCount">0</strong><span>стаканов отмечено</span></div><div class="water-controls"><button id="waterMinus" class="soft-btn">−</button><button id="waterPlus" class="main-btn">＋ Добавить</button></div></article>
-<article class="card"><div class="card-head"><div><div class="eyebrow">МЫСЛЬ, ИДЕЯ ИЛИ НАПОМИНАНИЕ</div><h2>Заметка дня</h2></div><span class="deco">✎</span></div><textarea id="quickNote" maxlength="1500" placeholder="Запиши сюда всё, что не хочется забыть..."></textarea><div class="note-meta"><span id="quickSaved">Сохраняется автоматически</span><span id="quickLength">0 / 1500</span></div></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">СЛУЧАЙНАЯ ИДЕЯ</p><h2>Чем заняться?</h2></div><span class="deco">✧</span></div><p class="activity" id="activityText">Нажми на кнопку — и получи маленькую идею для дня.</p><button class="main-btn" id="activityBtn">Предложи занятие</button></article>
-</div></section>
+  <div class="container">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand-meta">
+        <a href="#" class="brand-title">Маленький день</a>
+        <span class="brand-date" id="headerDate"></span>
+      </div>
 
-<section class="view" id="calendar"><div class="grid calendar-grid"><article class="card"><div class="card-head"><div><p class="eyebrow">ТВОИ ДАТЫ</p><h2>Календарь</h2></div><div class="month-nav"><button id="prevMonth">‹</button><strong id="monthLabel"></strong><button id="nextMonth">›</button></div></div><div class="calendar-week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div id="calendarDays" class="calendar-days"></div><p class="hint">Точки отмечают дни с сохранёнными записями или событиями.</p></article><article class="card"><p class="eyebrow">ВЫБРАННАЯ ДАТА</p><h2 id="selectedDateTitle">Сегодня</h2><p class="hint" id="selectedDateInfo"></p><label class="field-label" for="calendarNote">Заметка к этой дате</label><textarea id="calendarNote" placeholder="Что важно запомнить?"></textarea><p class="note-meta" id="calendarSave">Сохраняется автоматически</p></article></div></section>
+      <div class="top-tools">
+        <!-- Ambient Sound Machine -->
+        <div class="soundscape-box">
+          <span class="soundscape-label">Фон</span>
+          <div class="sound-chips">
+            <button class="sound-chip" data-sound="rain" title="Мягкий дождь">Дождь</button>
+            <button class="sound-chip" data-sound="fire" title="Уютный треск камина">Камин</button>
+            <button class="sound-chip" data-sound="noise" title="Белый шум для фокуса">Шум</button>
+          </div>
+        </div>
 
-<section class="view" id="collections"><div class="grid two-col">
-<article class="card"><div class="card-head"><div><p class="eyebrow">ЧТО ПОСМОТРЕТЬ</p><h2>Фильмы и сериалы</h2></div><span class="deco">▣</span></div><form class="add-row collection-form" data-type="watch"><input placeholder="Название фильма или сериала..."><button>＋</button></form><ul class="collection-list" id="watchList"></ul></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">ЗВУКОВАЯ ПАМЯТЬ</p><h2>Музыкальный дневник</h2></div><span class="deco">♫</span></div><form class="add-row collection-form" data-type="music"><input placeholder="Песня — исполнитель..."><button>＋</button></form><ul class="collection-list" id="musicList"></ul></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">МАЛЕНЬКИЕ МЕЧТЫ</p><h2>Список желаний</h2></div><span class="deco">☆</span></div><form class="add-row collection-form" data-type="wish"><input placeholder="Что-нибудь, чего хочется..."><button>＋</button></form><ul class="collection-list" id="wishList"></ul></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">ИДЕИ НА ПОТОМ</p><h2>Список идей</h2></div><span class="deco">✧</span></div><form class="add-row collection-form" data-type="idea"><input placeholder="Записать идею..."><button>＋</button></form><ul class="collection-list" id="ideaList"></ul></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">НЕ ЗАБЫТЬ КУПИТЬ</p><h2>Список покупок</h2></div><span class="deco">🧺</span></div><form class="add-row collection-form" data-type="shopping"><input placeholder="Добавить покупку..."><button>＋</button></form><ul class="collection-list" id="shoppingList"></ul></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">ЛЮБИМЫЕ ПЕРСОНАЖИ</p><h2>Моя маленькая энциклопедия</h2></div><span class="deco">♡</span></div><form class="add-row collection-form" data-type="characters"><input placeholder="Имя персонажа и откуда он..."><button>＋</button></form><ul class="collection-list" id="charactersList"></ul></article>
-</div></section>
+        <!-- Theme Toggle -->
+        <button class="tool-btn" id="themeToggle" title="Сменить тему">
+          <span id="themeIcon">◐</span>
+        </button>
 
-<section class="view" id="study"><div class="grid two-col">
-<article class="card"><div class="card-head"><div><p class="eyebrow">ШКОЛЬНЫЕ ДЕЛА</p><h2>Домашние задания</h2></div><span class="deco">✎</span></div><form id="studyForm" class="study-form"><input id="studySubject" placeholder="Предмет" maxlength="40"><input id="studyTask" placeholder="Что задали?" maxlength="120"><input id="studyDue" type="date" aria-label="Срок выполнения"><button class="main-btn">Добавить</button></form><ul id="studyList" class="collection-list"></ul></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">НЕБОЛЬШОЙ ПРОГРЕСС</p><h2>Статистика привычек</h2></div><span class="deco">↗</span></div><p class="hint">Сколько раз за последние 7 дней ты отмечала привычки. Это наблюдение, а не оценка.</p><div id="habitStats" class="stats-list"></div></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">ВАЖНЫЕ ДАТЫ</p><h2>Дни рождения</h2></div><span class="deco">🎂</span></div><form id="birthdayForm" class="study-form"><input id="birthdayName" placeholder="Имя" maxlength="50"><input id="birthdayDate" type="date" aria-label="Дата рождения"><button class="main-btn">Добавить</button></form><ul id="birthdayList" class="collection-list"></ul></article>
-</div></section>
+        <!-- Backup Buttons -->
+        <button class="tool-btn" id="exportBtn" title="Скачать данные">Экспорт</button>
+        <label class="tool-btn" title="Восстановить данные">
+          Импорт
+          <input type="file" id="importInput" class="file-input" accept="application/json">
+        </label>
+      </div>
+    </header>
 
-<section class="view" id="memories"><div class="grid two-col">
-<article class="card"><div class="card-head"><div><p class="eyebrow">НЕБОЛЬШОЙ ДНЕВНИК</p><h2>Как прошёл день?</h2></div><span class="deco">♡</span></div><p class="hint">Пиши столько, сколько хочется. Здесь не бывает неправильных записей.</p><label class="field-label" for="journalEntry">Запись за сегодня</label><textarea id="journalEntry" class="journal-text" maxlength="5000" placeholder="Сегодня произошло..."></textarea><div class="note-meta"><span id="journalSaved">Сохраняется автоматически</span><span id="journalLength">0 / 5000</span></div></article>
-<article class="card"><div class="card-head"><div><p class="eyebrow">ЧТО-ТО ХОРОШЕЕ</p><h2>Три приятные мелочи</h2></div><span class="deco">☼</span></div><p class="hint">Даже в самом обычном дне может найтись что-то хорошее.</p><input class="memory-input" data-memory="0" placeholder="Первая маленькая радость..."><input class="memory-input" data-memory="1" placeholder="Вторая..."><input class="memory-input" data-memory="2" placeholder="И ещё одна..."><p class="hint" id="memorySaved"></p></article>
-<article class="card gallery-card"><div class="card-head"><div><p class="eyebrow">МОИ МОМЕНТЫ</p><h2>Галерея воспоминаний</h2></div><span class="deco">▧</span></div><p class="hint">Добавляй фотографии. Они останутся в этом браузере, пока ты не очистишь его данные.</p><label class="upload-btn">＋ Добавить фотографии<input type="file" id="photoInput" accept="image/*" multiple></label><div id="photoGallery" class="photo-gallery"></div></article>
-</div></section>
+    <!-- Main Title & Thought -->
+    <section class="hero-panel">
+      <div>
+        <h1 class="greeting-h1" id="greeting">Доброго дня.</h1>
+        <p class="quote-box">
+          «<span id="quoteText">Маленькие шаги тоже ведут вперёд.</span>»
+          <button class="quote-refresh-btn" id="newQuote" title="Другая мысль">↻</button>
+        </p>
+      </div>
+    </section>
 
-<section class="view" id="room"><article class="card room-card"><div class="room-top"><div><p class="eyebrow">МЕСТО, ГДЕ МОЖНО ВЫДОХНУТЬ</p><h2>Моя маленькая комната</h2><p class="hint">Настрой её под себя. Выбирай настроение комнаты и добавляй уютные детали.</p></div><span class="room-moon">☾</span></div><div id="roomScene" class="room-scene theme-pink"><div class="window"><span>☾</span><i>·　✦　·</i></div><div class="shelf"><span>📚</span><span>🪴</span><span>🧸</span></div><div class="bed"><div class="pillow"></div><div class="blanket"></div></div><div class="rug"></div><div id="roomDecor" class="room-decor"></div></div><div class="room-controls"><div><p class="field-label">Цвет комнаты</p><div class="swatches"><button data-theme="pink" class="swatch pink selected" aria-label="Розовая"></button><button data-theme="blue" class="swatch blue" aria-label="Голубая"></button><button data-theme="green" class="swatch green" aria-label="Зелёная"></button><button data-theme="lavender" class="swatch lavender" aria-label="Лавандовая"></button></div></div><div><p class="field-label">Добавить уют</p><div class="decor-buttons"><button data-decor="🕯️">🕯️ Свеча</button><button data-decor="🐈">🐈 Котик</button><button data-decor="🌷">🌷 Цветы</button><button data-decor="⭐">⭐ Звёзды</button></div></div></div><button class="link-btn" id="clearDecor">Убрать украшения</button></article></section>
+    <!-- Primary Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-target="today">Сегодня</button>
+      <button class="nav-tab" data-target="calendar">Календарь</button>
+      <button class="nav-tab" data-target="collections">Списки и коллекция</button>
+      <button class="nav-tab" data-target="study">Учеба и планы</button>
+      <button class="nav-tab" data-target="memories">Дневник и моменты</button>
+    </nav>
 
-</div></div><footer>little day <span>♡</span> маленький сайт для больших и обычных дней <small>INSERT COZY COIN · NO PRESSURE TO WIN</small></footer>
-</main></div><div class="toast" id="toast" role="status"></div><script src="script.js"></script>
-</body></html>
+    <!-- ================= VIEW 1: TODAY ================= -->
+    <main class="view-content active" id="today">
+      <div class="grid-today">
+        
+        <!-- Left Column: Tasks & Habits -->
+        <div class="column-stack">
+          <!-- Tasks Card -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">План на день</h2>
+              <span class="card-badge" id="taskCount">0 / 0</span>
+            </div>
+            
+            <div class="meter-wrap">
+              <div class="meter-fill" id="taskProgress" style="width: 0%;"></div>
+            </div>
+
+            <form id="taskForm" class="input-row">
+              <input type="text" id="taskInput" class="text-input" placeholder="Добавить дело на сегодня..." maxlength="140">
+              <button type="submit" class="btn-primary">Добавить</button>
+            </form>
+
+            <ul class="item-list" id="taskList"></ul>
+
+            <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+              <button class="btn-ghost" id="clearTasks" style="font-size: 11.5px;">Очистить выполненные</button>
+            </div>
+          </article>
+
+          <!-- Habit Tracker -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Привычки и забота о себе</h2>
+              <span class="card-badge" id="habitSummary">0 из 5</span>
+            </div>
+            <p class="card-subtitle">Без спешки и погони за идеалом — просто маленькие ориентиры.</p>
+
+            <div class="habits-grid" id="habits">
+              <div class="habit-item" data-id="water">
+                <span class="habit-name">💧 Попить стакан воды</span>
+                <span class="habit-status-pill">○</span>
+              </div>
+              <div class="habit-item" data-id="break">
+                <span class="habit-name">🌿 Сделать перерыв без телефона</span>
+                <span class="habit-status-pill">○</span>
+              </div>
+              <div class="habit-item" data-id="air">
+                <span class="habit-name">🌤️ Прогулка или свежий воздух</span>
+                <span class="habit-status-pill">○</span>
+              </div>
+              <div class="habit-item" data-id="tidy">
+                <span class="habit-name">🪴 Навести уют на рабочем столе</span>
+                <span class="habit-status-pill">○</span>
+              </div>
+              <div class="habit-item" data-id="kind">
+                <span class="habit-name">☕ Сделать себе что-то приятное</span>
+                <span class="habit-status-pill">○</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Quick Daily Note -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Черновик мыслей</h2>
+            </div>
+            <textarea id="quickNote" class="text-area" rows="4" placeholder="Заметки по ходу дня, ссылки или внезапные мысли..."></textarea>
+            <div class="note-foot">
+              <span id="quickSaved">Сохраняется автоматически</span>
+              <span id="quickLength">0 / 1500</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Right Column: Mood, Water, Timer, Prompt -->
+        <div class="column-stack">
+          <!-- Mood Card -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Самочувствие</h2>
+            </div>
+            <div class="mood-selector">
+              <div class="mood-option" data-mood="sunny">
+                <span class="mood-symbol">☀️</span>
+                <span class="mood-text">Легко</span>
+              </div>
+              <div class="mood-option" data-mood="calm">
+                <span class="mood-symbol">🍃</span>
+                <span class="mood-text">Спокойно</span>
+              </div>
+              <div class="mood-option" data-mood="cloudy">
+                <span class="mood-symbol">☁️</span>
+                <span class="mood-text">Обычно</span>
+              </div>
+              <div class="mood-option" data-mood="tired">
+                <span class="mood-symbol">🕯️</span>
+                <span class="mood-text">Усталость</span>
+              </div>
+              <div class="mood-option" data-mood="rain">
+                <span class="mood-symbol">🌧️</span>
+                <span class="mood-text">Тяжело</span>
+              </div>
+            </div>
+            <p class="mood-comment" id="moodFeedback">Отметь, как ты чувствуешь себя сейчас.</p>
+          </article>
+
+          <!-- Focus Timer -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Фокус-таймер</h2>
+              <span class="card-badge" id="timerMessage"></span>
+            </div>
+            
+            <div class="timer-display" id="timer">25:00</div>
+
+            <div class="timer-presets">
+              <button class="preset-chip active" data-min="25">25 мин</button>
+              <button class="preset-chip" data-min="15">15 мин</button>
+              <button class="preset-chip" data-min="5">5 мин</button>
+            </div>
+
+            <div class="timer-controls">
+              <button class="btn-primary" id="timerStart">Запустить</button>
+              <button class="btn-ghost" id="timerReset">Сбросить</button>
+            </div>
+          </article>
+
+          <!-- Water balance -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Вода за день</h2>
+              <span class="water-count-text"><b id="waterCount">0</b> / 8 стаканов</span>
+            </div>
+            <div class="water-row">
+              <div class="water-dots" id="waterDrops"></div>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn-ghost" id="waterMinus" style="padding: 4px 10px;">−</button>
+                <button class="btn-ghost" id="waterPlus" style="padding: 4px 10px;">＋</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sparks / Inspiration -->
+          <article class="card" style="background: var(--bg-subtle);">
+            <div class="card-header">
+              <h2 class="card-title" style="font-size: 16px;">Маленькая пауза</h2>
+            </div>
+            <p id="activityText" style="font-size: 13.5px; color: var(--text); line-height: 1.5; margin-bottom: 14px;">
+              Завари любимый чай и проведи пять минут, просто глядя в окно.
+            </p>
+            <button class="btn-ghost" id="activityBtn" style="font-size: 12px;">Другая идея</button>
+          </article>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- ================= VIEW 2: CALENDAR ================= -->
+    <main class="view-content" id="calendar">
+      <div class="calendar-layout">
+        <!-- Calendar Grid -->
+        <article class="card">
+          <div class="cal-header">
+            <h2 class="cal-month-title" id="monthLabel"></h2>
+            <div style="display: flex; gap: 6px;">
+              <button class="cal-nav-btn" id="prevMonth">‹</button>
+              <button class="cal-nav-btn" id="nextMonth">›</button>
+            </div>
+          </div>
+
+          <div class="cal-grid">
+            <div class="cal-weekday">Пн</div>
+            <div class="cal-weekday">Вт</div>
+            <div class="cal-weekday">Ср</div>
+            <div class="cal-weekday">Чт</div>
+            <div class="cal-weekday">Пт</div>
+            <div class="cal-weekday">Сб</div>
+            <div class="cal-weekday">Вс</div>
+          </div>
+          <div class="cal-grid" id="calendarDays"></div>
+        </article>
+
+        <!-- Selected Date Details -->
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title" id="selectedDateTitle">Выбранная дата</h2>
+          </div>
+          <p class="card-subtitle" id="selectedDateInfo">Пока нет записей к этой дате.</p>
+
+          <label style="font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px;">Заметка к выбранному дню</label>
+          <textarea id="calendarNote" class="text-area" rows="8" placeholder="Что произошло или что нужно не забыть?"></textarea>
+          <div class="note-foot">
+            <span id="calendarSave">Сохраняется автоматически</span>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- ================= VIEW 3: COLLECTIONS ================= -->
+    <main class="view-content" id="collections">
+      <div class="collections-filter" id="collFilters">
+        <button class="filter-chip active" data-type="watch">Фильмы и сериалы</button>
+        <button class="filter-chip" data-type="music">Музыка</button>
+        <button class="filter-chip" data-type="wish">Список желаний</button>
+        <button class="filter-chip" data-type="idea">Идеи и проекты</button>
+        <button class="filter-chip" data-type="shopping">Покупки</button>
+        <button class="filter-chip" data-type="characters">Персонажи & Заметки</button>
+      </div>
+
+      <article class="card" style="max-width: 780px;">
+        <div class="card-header">
+          <h2 class="card-title" id="activeCollTitle">Фильмы и сериалы</h2>
+          <span class="card-badge" id="collCount">0 элементов</span>
+        </div>
+
+        <form id="collectionForm" class="input-row">
+          <input type="text" id="collectionInput" class="text-input" placeholder="Добавить запись...">
+          <button type="submit" class="btn-primary">Добавить</button>
+        </form>
+
+        <ul class="item-list" id="activeCollList"></ul>
+      </article>
+    </main>
+
+    <!-- ================= VIEW 4: STUDY & PLANS ================= -->
+    <main class="view-content" id="study">
+      <div class="grid-today">
+        
+        <!-- Left: Deadlines & Assignments -->
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Задания и дедлайны</h2>
+          </div>
+
+          <form id="studyForm" style="display: grid; gap: 8px; margin-bottom: 16px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <input id="studySubject" class="text-input" placeholder="Предмет / Проект" maxlength="40">
+              <input id="studyDue" type="date" class="text-input">
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <input id="studyTask" class="text-input" placeholder="Что именно нужно сделать?" maxlength="120">
+              <button type="submit" class="btn-primary">Записать</button>
+            </div>
+          </form>
+
+          <ul class="item-list" id="studyList"></ul>
+        </article>
+
+        <!-- Right: Birthdays & Habit stats -->
+        <div class="column-stack">
+          <!-- Birthdays -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Дни рождения и памятные даты</h2>
+            </div>
+            <form id="birthdayForm" class="input-row">
+              <input id="birthdayName" class="text-input" placeholder="Имя" maxlength="40" style="flex: 2;">
+              <input id="birthdayDate" type="date" class="text-input" style="flex: 1.5;">
+              <button type="submit" class="btn-primary">＋</button>
+            </form>
+            <ul class="item-list" id="birthdayList"></ul>
+          </article>
+
+          <!-- Habit 7-day stats -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Привычки за неделю</h2>
+            </div>
+            <p class="card-subtitle">Ритм за последние 7 дней. Это спокойное наблюдение, а не оценка.</p>
+            <div id="habitStats" style="display: flex; flex-direction: column; gap: 10px;"></div>
+          </article>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- ================= VIEW 5: MEMORIES & JOURNAL ================= -->
+    <main class="view-content" id="memories">
+      <div class="grid-today">
+        
+        <!-- Daily Journal -->
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Дневник сегодняшнего дня</h2>
+          </div>
+          <p class="card-subtitle">Пиши в свободной форме. Мысли, переживания, то, что хочется сохранить на память.</p>
+          <textarea id="journalEntry" class="text-area" rows="12" placeholder="Как прошел день? О чем думалось?"></textarea>
+          <div class="note-foot">
+            <span id="journalSaved">Сохраняется автоматически</span>
+            <span id="journalLength">0 / 5000</span>
+          </div>
+        </article>
+
+        <!-- Good Things & Photos -->
+        <div class="column-stack">
+          <!-- 3 Good Things -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Три хорошие мелочи дня</h2>
+            </div>
+            <p class="card-subtitle">Даже в суматохе всегда находится что-то теплое.</p>
+
+            <div class="prompt-field">
+              <span class="prompt-label">1. Первое, что порадовало</span>
+              <input class="text-input memory-input" data-memory="0" placeholder="Утренняя тишина, вкусный кофе...">
+            </div>
+            <div class="prompt-field">
+              <span class="prompt-label">2. Вторая приятная деталь</span>
+              <input class="text-input memory-input" data-memory="1" placeholder="Разговор, приятная погода...">
+            </div>
+            <div class="prompt-field">
+              <span class="prompt-label">3. Что-то еще</span>
+              <input class="text-input memory-input" data-memory="2" placeholder="Завершенное дело или уютный вечер...">
+            </div>
+            <div class="note-foot">
+              <span id="memorySaved"></span>
+            </div>
+          </article>
+
+          <!-- Photo Moments -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Памятные кадры</h2>
+              <label class="btn-ghost" style="cursor: pointer; font-size: 12px;">
+                ＋ Фото
+                <input type="file" id="photoInput" class="file-input" accept="image/*" multiple>
+              </label>
+            </div>
+            <div class="gallery-grid" id="photoGallery"></div>
+          </article>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <div class="toast-msg" id="toast"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
