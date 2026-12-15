@@ -1,336 +1,54 @@
-/* ================= DATA & STORE ================= */
-const $ = s => document.querySelector(s);
-const $$ = s => document.querySelectorAll(s);
-const today = () => new Date().toLocaleDateString('sv-SE');
-const KEY = 'little-day-v3';
-
-const defaultDB = {
-  days: {},
-  collections: { watch: [], music: [], wish: [], idea: [], shopping: [], characters: [] },
-  study: [],
-  birthdays: [],
-  journal: {},
-  memories: {},
-  photos: [],
-  theme: 'warm'
-};
-
-let db;
-try {
-  db = { ...defaultDB, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-  db.days = db.days || {};
-  db.collections = { ...defaultDB.collections, ...(db.collections || {}) };
-} catch {
-  db = { ...defaultDB };
-}
-
-function save() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(db));
-  } catch (e) {
-    toast('Локальная память заполнена. Можно удалить тяжелые фото или экспортировать копию.');
-  }
-}
-
-function day(d) {
-  return db.days[d] || (db.days[d] = { tasks: [], habits: {}, water: 0, mood: '', note: '', calendarNote: '' });
-}
-
-function toast(text) {
-  const t = $('#toast');
-  t.textContent = text;
-  t.classList.add('show');
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove('show'), 2400);
-}
-
-/* ================= THEME SWITCHER ================= */
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  const icon = $('#themeIcon');
-  if (icon) icon.textContent = theme === 'dark' ? '☼' : '◐';
-  db.theme = theme;
-  save();
-}
-applyTheme(db.theme || 'warm');
-$('#themeToggle').onclick = () => {
-  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'warm' : 'dark');
-};
-
-/* ================= HEADER & QUOTES ================= */
-function initHeader() {
-  const now = new Date();
-  $('#headerDate').textContent = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
-  const h = now.getHours();
-  const greet = h < 5 ? 'Доброй ночи.' : h < 12 ? 'Доброе утро.' : h < 18 ? 'Хорошего дня.' : 'Уютного вечера.';
-  $('#greeting').textContent = greet;
-
-  const quotes = [
-    'Маленькие шаги тоже ведут вперёд.',
-    'Всегда можно остановиться, выдохнуть и начать заново.',
-    'Пусть сегодня найдётся время для приятной мелочи.',
-    'Твой собственный темп — самый правильный.',
-    'Обычные спокойные дни со временем становятся самыми дорогими воспоминаниями.',
-    'Отдых — это тоже важная и нужная часть работы.'
-  ];
-  $('#quoteText').textContent = quotes[Math.floor(Date.now() / 86400000) % quotes.length];
-  $('#newQuote').onclick = () => {
-    $('#quoteText').textContent = quotes[Math.floor(Math.random() * quotes.length)];
-  };
-}
-
-/* ================= AMBIENT SOUNDS (Web Audio API) ================= */
-let audioCtx = null;
-let currentSoundNode = null;
-let activeSoundType = null;
-
-function playSoundscape(type) {
-  if (activeSoundType === type) {
-    stopSoundscape();
-    return;
-  }
-  stopSoundscape();
-
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-
-  activeSoundType = type;
-  $$('.sound-chip').forEach(c => c.classList.toggle('playing', c.dataset.sound === type));
-
-  const bufferSize = audioCtx.sampleRate * 2;
-  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const data = buffer.getChannelData(0);
-
-  if (type === 'rain') {
-    let last = 0;
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      data[i] = (last + (0.02 * white)) / 1.02;
-      last = data[i];
-      data[i] *= 3.5;
-    }
-  } else if (type === 'fire') {
-    for (let i = 0; i < bufferSize; i++) {
-      const pop = Math.random() > 0.998 ? (Math.random() * 2 - 1) * 0.8 : (Math.random() * 2 - 1) * 0.05;
-      data[i] = pop;
-    }
-  } else if (type === 'noise') {
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * 0.1;
-    }
-  }
-
-  const noise = audioCtx.createBufferSource();
-  noise.buffer = buffer;
-  noise.loop = true;
-
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = type === 'fire' ? 'bandpass' : 'lowpass';
-  filter.frequency.value = type === 'rain' ? 800 : type === 'fire' ? 1200 : 1500;
-
-  const gain = audioCtx.createGain();
-  gain.gain.value = type === 'rain' ? 0.35 : 0.25;
-
-  noise.connect(filter);
-  filter.connect(gain);
-  gain.connect(audioCtx.destination);
-  noise.start();
-
-  currentSoundNode = { noise, gain };
-}
-
-function stopSoundscape() {
-  if (currentSoundNode) {
-    try { currentSoundNode.noise.stop(); } catch (e) {}
-    currentSoundNode = null;
-  }
-  activeSoundType = null;
-  $$('.sound-chip').forEach(c => c.classList.remove('playing'));
-}
-
-$$('.sound-chip').forEach(btn => {
-  btn.onclick = () => playSoundscape(btn.dataset.sound);
-});
-
-function playChime() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
-    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.2);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 1.2);
-  } catch (e) {}
-}
-
-/* ================= NAVIGATION TABS ================= */
-$$('.nav-tab').forEach(tab => {
-  tab.onclick = () => {
-    $$('.nav-tab').forEach(t => t.classList.remove('active'));
-    $$('.view-content').forEach(v => v.classList.remove('active'));
-    tab.classList.add('active');
-    const target = $('#' + tab.dataset.target);
-    if (target) target.classList.add('active');
-
-    if (tab.dataset.target === 'calendar') renderCalendar();
-    if (tab.dataset.target === 'study') { renderStudy(); renderBirthdays(); renderHabitStats(); }
-  };
-});
-
-/* ================= TASKS ================= */
-function renderTasks() {
-  const d = day(today());
-  const list = $('#taskList');
-  list.innerHTML = '';
-
-  d.tasks.forEach((t, idx) => {
-    const li = document.createElement('li');
-    li.className = 'list-row' + (t.done ? ' done' : '');
-
-    const check = document.createElement('button');
-    check.className = 'check-box';
-    check.textContent = t.done ? '✓' : '';
-    check.onclick = () => {
-      t.done = !t.done;
-      save();
-      renderTasks();
-    };
-
-    const span = document.createElement('span');
-    span.className = 'item-label';
-    span.textContent = t.text;
-
-    const del = document.createElement('button');
-    del.className = 'item-del-btn';
-    del.innerHTML = '&times;';
-    del.title = 'Удалить';
-    del.onclick = () => {
-      d.tasks.splice(idx, 1);
-      save();
-      renderTasks();
-    };
-
-    li.append(check, span, del);
-    list.append(li);
-  });
-
-  const total = d.tasks.length;
-  const done = d.tasks.filter(t => t.done).length;
-  $('#taskCount').textContent = `${done} / ${total}`;
-  $('#taskProgress').style.width = total ? (done / total * 100) + '%' : '0%';
-}
-
-$('#taskForm').onsubmit = (e) => {
-  e.preventDefault();
-  const input = $('#taskInput');
-  const val = input.value.trim();
-  if (val) {
-    day(today()).tasks.push({ text: val, done: false });
-    input.value = '';
-    save();
-    renderTasks();
-  }
-};
-
-$('#clearTasks').onclick = () => {
-  day(today()).tasks = day(today()).tasks.filter(t => !t.done);
-  save();
-  renderTasks();
-};
-
-/* ================= MOOD ================= */
-const moodPhrases = {
-  sunny: 'Отличный ресурс. Делись теплом и береги это чувство.',
-  calm: 'Ровный и ясный день. Прекрасное время для размеренных дел.',
-  cloudy: 'Обычный день. Не требуй от себя сверхпродуктивности.',
-  tired: 'Усталость — это сигнал отдохнуть. Замедлись и не перегружай себя.',
-  rain: 'Трудный день. Позволь себе передышку и будь к себе добрее.'
-};
-
-function renderMood() {
-  const m = day(today()).mood;
-  $$('.mood-option').forEach(opt => {
-    opt.classList.toggle('active', opt.dataset.mood === m);
-  });
-  $('#moodFeedback').textContent = m ? moodPhrases[m] : 'Отметь, как ты чувствуешь себя сейчас.';
-}
-
-$$('.mood-option').forEach(opt => {
-  opt.onclick = () => {
-    day(today()).mood = opt.dataset.mood;
-    save();
-    renderMood();
-  };
-});
-
-/* ================= HABITS ================= */
-function renderHabits() {
-  const d = day(today());
-  let doneCount = 0;
-  $$('.habit-item').forEach(el => {
-    const id = el.dataset.id;
-    const isDone = !!d.habits[id];
-    el.classList.toggle('done', isDone);
-    el.querySelector('.habit-status-pill').textContent = isDone ? '✓' : '○';
-    if (isDone) doneCount++;
-  });
-  $('#habitSummary').textContent = `${doneCount} из 5`;
-}
-
-$$('.habit-item').forEach(el => {
-  el.onclick = () => {
-    const id = el.dataset.id;
-    const d = day(today());
-    d.habits[id] = !d.habits[id];
-    save();
-    renderHabits();
-    renderHabitStats();
-  };
-});
-
-/* ================= WATER BALANCE ================= */
-function renderWater() {
-  const count = day(today()).water || 0;
-  $('#waterCount').textContent = count;
-  const wrap = $('#waterDrops');
-  wrap.innerHTML = '';
-  for (let i = 0; i < 8; i++) {
-    const drop = document.createElement('div');
-    drop.className = 'water-drop' + (i < count ? ' filled' : '');
-    drop.onclick = () => {
-      day(today()).water = i + 1;
-      save();
-      renderWater();
-    };
-    wrap.append(drop);
-  }
-}
-
-$('#waterPlus').onclick = () => {
-  const d = day(today());
-  d.water = Math.min(16, (d.water || 0) + 1);
-  save();
-  renderWater();
-};
-$('#waterMinus').onclick = () => {
-  const d = day(today());
-  d.water = Math.max(0, (d.water || 0) - 1);
-  save();
-  renderWater();
-};
-
-/* ================= QUICK NOTE ================= */
-const noteArea = $('#quickNote');
-noteArea.value = day(today()).note || '';
-$('#quickLength').textContent = noteArea.value.length + ' / 1500';
-noteArea.oninput = (e) => {
-  day(today()).note = e.target.value;
+const $=s=>document.querySelector(s),today=()=>new Date().toLocaleDateString('sv-SE'),KEY='little-day-v3';
+const empty={days:{},collections:{watch:[],music:[],wish:[],idea:[],shopping:[],characters:[]},study:[],birthdays:[],journal:{},memories:{},photos:[],room:{theme:'pink',decor:[]}};
+let db;try{db={...empty,...JSON.parse(localStorage.getItem(KEY)||'{}')};db.days||={};db.collections={...empty.collections,...db.collections};db.room={...empty.room,...db.room};}catch{db={...empty};}
+let selectedDate=today(),month=new Date(new Date().getFullYear(),new Date().getMonth(),1),timerDuration=1500,timerLeft=1500,timerId=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){toast('Память браузера заполнена. Удали часть фото или скачай резервную копию.');}}
+function day(d){return db.days[d]||(db.days[d]={tasks:[],habits:{},water:0,mood:'',note:'',calendarNote:''});}
+function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.id);toast.id=setTimeout(()=>t.classList.remove('show'),2200);}
+function dateText(s){return new Date(s+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});}
+function init(){const d=new Date();$('#headerDate').textContent=d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});$('#greeting').innerHTML=(d.getHours()<5?'Поздний привет':d.getHours()<12?'Доброе утро':d.getHours()<18?'Хорошего дня':'Добрый вечер')+'<span>.</span>';const q=['Маленькие шаги тоже ведут вперёд.','Можно менять планы и начинать заново.','Пусть сегодня найдётся место для приятной мелочи.','Твой темп — нормальный темп.','Обычные дни тоже становятся воспоминаниями.','Отдых — тоже важная часть дня.'];$('#quoteText').textContent=q[Math.floor(Date.now()/86400000)%q.length];}
+$('#newQuote').onclick=()=>{const q=['Маленькие шаги тоже ведут вперёд.','Можно менять планы и начинать заново.','Пусть сегодня найдётся место для приятной мелочи.','Твой темп — нормальный темп.','Обычные дни тоже становятся воспоминаниями.','Отдых — тоже важная часть дня.'];$('#quoteText').textContent=q[Math.floor(Math.random()*q.length)];};
+function tasks(){const d=day(today()),ul=$('#taskList');ul.innerHTML='';d.tasks.forEach((t,i)=>{const li=document.createElement('li');li.className='task-item'+(t.done?' done':'');const b=document.createElement('button');b.className='round-check';b.textContent=t.done?'✓':'';b.onclick=()=>{t.done=!t.done;save();tasks();};const sp=document.createElement('span');sp.className='item-text';sp.textContent=t.text;const x=document.createElement('button');x.className='remove';x.textContent='×';x.onclick=()=>{d.tasks.splice(i,1);save();tasks();};li.append(b,sp,x);ul.append(li);});let n=d.tasks.length,k=d.tasks.filter(t=>t.done).length;$('#taskCount').textContent=`${k}/${n} дел`,$('#taskProgress').style.width=n?k/n*100+'%':'0%',$('#taskHint').textContent=n?(k===n?'Всё готово на сегодня ♡':`Уже сделано ${k} из ${n}.`):'Можно начать с чего-нибудь простого ♡';}
+$('#taskForm').onsubmit=e=>{e.preventDefault();let i=$('#taskInput'),v=i.value.trim();if(v){day(today()).tasks.push({text:v,done:false});i.value='';save();tasks();}};
+$('#clearTasks').onclick=()=>{day(today()).tasks=day(today()).tasks.filter(t=>!t.done);save();tasks();};
+const moodNames={sunny:'Радостно',calm:'Спокойно',cloudy:'Обычно',tired:'Устала',rain:'Грустно'};
+function mood(){let m=day(today()).mood;document.querySelectorAll('.moods button').forEach(b=>b.classList.toggle('selected',b.dataset.mood===m));$('#moodFeedback').textContent=m?`Сегодня: ${moodNames[m]}. Бережно отнесись к себе.`:'Можно ничего не объяснять. Просто отметь своё состояние.';}
+document.querySelectorAll('.moods button').forEach(b=>b.onclick=()=>{day(today()).mood=b.dataset.mood;save();mood();calendar();});
+function habits(){let d=day(today()),n=0;document.querySelectorAll('.habit').forEach(b=>{let on=!!d.habits[b.dataset.id];b.classList.toggle('checked',on);b.querySelector('b').textContent=on?'✓':'○';if(on)n++;});$('#habitSummary').textContent=n?`Отмечено ${n} из 5. Всё в твоём темпе.`:'Без гонки за идеальным днём.';}
+document.querySelectorAll('.habit').forEach(b=>b.onclick=()=>{let d=day(today());d.habits[b.dataset.id]=!d.habits[b.dataset.id];save();habits();stats();});
+function water(){ $('#waterCount').textContent=day(today()).water||0;}
+$('#waterPlus').onclick=()=>{let d=day(today());d.water=Math.min(30,(d.water||0)+1);save();water();};$('#waterMinus').onclick=()=>{let d=day(today());d.water=Math.max(0,(d.water||0)-1);save();water();};
+$('#quickNote').value=day(today()).note||'';$('#quickLength').textContent=$('#quickNote').value.length+' / 1500';$('#quickNote').oninput=e=>{day(today()).note=e.target.value;save();$('#quickLength').textContent=e.target.value.length+' / 1500';$('#quickSaved').textContent='Сохранено ♡';calendar();};
+function timerShow(){let m=String(Math.floor(timerLeft/60)).padStart(2,'0'),s=String(timerLeft%60).padStart(2,'0');$('#timer').textContent=m+':'+s;}
+function timerStop(){clearInterval(timerId);timerId=null;$('#timerStart').textContent='Продолжить';}
+function timerReset(){timerStop();timerLeft=timerDuration;timerShow();$('#timerStart').textContent='Начать';}
+document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{document.querySelectorAll('.preset').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');timerDuration=Number(b.dataset.min)*60;timerReset();});
+$('#timerStart').onclick=()=>{if(timerId){timerStop();return;}if(!timerLeft)timerLeft=timerDuration;$('#timerStart').textContent='Пауза';timerId=setInterval(()=>{timerLeft--;timerShow();if(timerLeft<=0){timerStop();$('#timerStart').textContent='Начать снова';$('#timerMessage').textContent='Время вышло. Сделай небольшой перерыв ♡';}},1000);};
+$('#timerReset').onclick=timerReset;
+function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.target===name));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));if(name==='calendar')calendar();if(name==='study')stats();}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.target));
+function calendar(){let y=month.getFullYear(),m=month.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,total=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate(),wrap=$('#calendarDays');$('#monthLabel').textContent=month.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});wrap.innerHTML='';let count=Math.ceil((first+total)/7)*7;for(let i=0;i<count;i++){let dt,muted=false;if(i<first){dt=new Date(y,m-1,prev-first+i+1);muted=true;}else if(i>=first+total){dt=new Date(y,m+1,i-first-total+1);muted=true;}else dt=new Date(y,m,i-first+1);let key=dt.toLocaleDateString('sv-SE'),b=document.createElement('button'),d=db.days[key];b.className='calendar-day'+(muted?' muted-day':'')+(key===today()?' today':'')+(key===selectedDate?' selected':'');if(d&&(d.note||d.calendarNote||d.mood||d.tasks?.length))b.classList.add('has-data');b.textContent=dt.getDate();b.onclick=()=>{selectedDate=key;calendar();selectedDay();};wrap.append(b);}selectedDay();}
+function selectedDay(){let d=db.days[selectedDate]||{};$('#selectedDateTitle').textContent=dateText(selectedDate);$('#selectedDateInfo').textContent=d.mood?`Настроение: ${moodNames[d.mood]}`:'Пока нет сохранённых отметок.';$('#calendarNote').value=d.calendarNote||'';}
+$('#prevMonth').onclick=()=>{month.setMonth(month.getMonth()-1);calendar();};$('#nextMonth').onclick=()=>{month.setMonth(month.getMonth()+1);calendar();};$('#calendarNote').oninput=e=>{day(selectedDate).calendarNote=e.target.value;save();$('#calendarSave').textContent='Сохранено ♡';calendar();};
+function collection(type){let ul=$('#'+type+'List');if(!ul)return;ul.innerHTML='';(db.collections[type]||[]).forEach((t,i)=>{let li=document.createElement('li');li.className='collection-item'+(t.done?' done':'');let b=document.createElement('button');b.className='round-check';b.textContent=t.done?'✓':'';b.onclick=()=>{t.done=!t.done;save();collection(type);};let sp=document.createElement('span');sp.className='item-text';sp.textContent=t.text;let x=document.createElement('button');x.className='remove';x.textContent='×';x.onclick=()=>{db.collections[type].splice(i,1);save();collection(type);};li.append(b,sp,x);ul.append(li);});}
+document.querySelectorAll('.collection-form').forEach(f=>f.onsubmit=e=>{e.preventDefault();let i=f.querySelector('input'),v=i.value.trim(),type=f.dataset.type;if(v){db.collections[type].push({text:v,done:false});i.value='';save();collection(type);}});
+function stats(){let names=[['water','Попить воды'],['break','Перерыв'],['air','Свежий воздух'],['tidy','Прибраться'],['kind','Приятное себе']],wrap=$('#habitStats');wrap.innerHTML='';names.forEach(([id,label])=>{let n=0;for(let k=0;k<7;k++){let d=new Date();d.setDate(d.getDate()-k);let key=d.toLocaleDateString('sv-SE');if(db.days[key]?.habits?.[id])n++;}let row=document.createElement('div');row.className='stat-row';row.innerHTML=`<span>${label}</span><div class="stat-track"><span style="width:${n/7*100}%"></span></div><b>${n}/7</b>`;wrap.append(row);});}
+$('#studyForm').onsubmit=e=>{e.preventDefault();let subject=$('#studySubject').value.trim(),task=$('#studyTask').value.trim(),due=$('#studyDue').value;if(!subject||!task){toast('Заполни предмет и задание.');return;}db.study.push({subject,task,due,done:false});save();$('#studySubject').value='';$('#studyTask').value='';$('#studyDue').value='';studyRender();};
+function studyRender(){let ul=$('#studyList');ul.innerHTML='';db.study.forEach((t,i)=>{let li=document.createElement('li');li.className='collection-item'+(t.done?' done':'');let b=document.createElement('button');b.className='round-check';b.textContent=t.done?'✓':'';b.onclick=()=>{t.done=!t.done;save();studyRender();};let sp=document.createElement('span');sp.className='item-text';sp.textContent=`${t.subject}: ${t.task}${t.due?' · до '+dateText(t.due):''}`;let x=document.createElement('button');x.className='remove';x.textContent='×';x.onclick=()=>{db.study.splice(i,1);save();studyRender();};li.append(b,sp,x);ul.append(li);});}
+$('#birthdayForm').onsubmit=e=>{e.preventDefault();let name=$('#birthdayName').value.trim(),date=$('#birthdayDate').value;if(!name||!date){toast('Укажи имя и дату.');return;}db.birthdays.push({name,date});save();$('#birthdayName').value='';$('#birthdayDate').value='';birthdayRender();};
+function birthdayRender(){let ul=$('#birthdayList');ul.innerHTML='';db.birthdays.sort((a,b)=>a.date.slice(5).localeCompare(b.date.slice(5))).forEach((x,i)=>{let li=document.createElement('li');li.className='collection-item';let sp=document.createElement('span');sp.className='item-text';sp.textContent=`${x.name} — ${new Date(x.date+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}`;let del=document.createElement('button');del.className='remove';del.textContent='×';del.onclick=()=>{db.birthdays.splice(i,1);save();birthdayRender();};li.append(sp,del);ul.append(li);});}
+$('#journalEntry').value=db.journal[today()]||'';$('#journalLength').textContent=$('#journalEntry').value.length+' / 5000';$('#journalEntry').oninput=e=>{db.journal[today()]=e.target.value;save();$('#journalLength').textContent=e.target.value.length+' / 5000';$('#journalSaved').textContent='Сохранено ♡';};
+document.querySelectorAll('.memory-input').forEach(i=>{i.value=(db.memories[today()]||['','',''])[Number(i.dataset.memory)]||'';i.oninput=()=>{db.memories[today()]=[...document.querySelectorAll('.memory-input')].map(x=>x.value);save();$('#memorySaved').textContent='Сохранено ♡';};});
+function renderPhotos(){let wrap=$('#photoGallery');wrap.innerHTML='';db.photos.forEach((p,i)=>{let tile=document.createElement('div');tile.className='photo-tile';let img=document.createElement('img');img.src=p;let del=document.createElement('button');del.textContent='×';del.title='Удалить фото';del.onclick=()=>{db.photos.splice(i,1);save();renderPhotos();};tile.append(img,del);wrap.append(tile);});}
+$('#photoInput').onchange=async e=>{let files=[...e.target.files];for(const f of files){if(!f.type.startsWith('image/'))continue;if(f.size>2*1024*1024){toast('Фото больше 2 МБ пропущено.');continue;}const data=await new Promise(resolve=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(f);});db.photos.push(data);}save();renderPhotos();e.target.value='';};
+function roomRender(){let scene=$('#roomScene');scene.className='room-scene theme-'+db.room.theme;document.querySelectorAll('.swatch').forEach(b=>b.classList.toggle('selected',b.dataset.theme===db.room.theme));$('#roomDecor').textContent=db.room.decor.join(' ');}
+document.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>{db.room.theme=b.dataset.theme;save();roomRender();});
+document.querySelectorAll('.decor-buttons button').forEach(b=>b.onclick=()=>{db.room.decor.push(b.dataset.decor);save();roomRender();});
+$('#clearDecor').onclick=()=>{db.room.decor=[];save();roomRender();};
+$('#activityBtn').onclick=()=>{let a=['Сделай плейлист из пяти песен под своё настроение.','Нарисуй маленький рисунок за три минуты.','Переставь одну мелочь на своём столе.','Посмотри старые фотографии и выбери любимую.','Напиши себе записку на завтра.','Узнай один любопытный факт о чём-нибудь.','Устрой короткий перерыв без экрана.','Сфотографируй красивую деталь вокруг.','Завари любимый напиток и послушай одну песню.','Запиши идею для будущего проекта.','Наведи порядок в одной маленькой папке.'];$('#activityText').textContent=a[Math.floor(Math.random()*a.length)];};
+$('#exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db)],{type:'application/json'}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download='little-day-backup-'+today()+'.json';a.click();URL.revokeObjectURL(u);toast('Резервная копия скачана ♡');};
+$('#importInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!x.days||!x.collections)throw 0;db={...empty,...x};save();location.reload();}catch{toast('Не удалось открыть эту копию.');}e.target.value='';};
+init();tasks();mood();habits();water();timerShow();calendar();['watch','music','wish','idea','shopping','characters'].forEach(collection);studyRender();birthdayRender();stats();renderPhotos();roomRender();alue;
   save();
   $('#quickLength').textContent = e.target.value.length + ' / 1500';
   $('#quickSaved').textContent = 'Сохранено';
